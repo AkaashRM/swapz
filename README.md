@@ -1,2 +1,2 @@
 # swapz
-Marketplace application
+Swapz
