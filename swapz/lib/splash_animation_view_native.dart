@@ -30,6 +30,7 @@ class _SplashAnimationViewState extends State<SplashAnimationView> {
       onMessageReceived: (_) => widget.onSkip?.call(),
     );
     final html = await rootBundle.loadString('web/spz_splash_animation.html.txt');
+    final html = await rootBundle.loadString('web/splash_animation.html');
     await _controller.loadHtmlString(html);
   }
 

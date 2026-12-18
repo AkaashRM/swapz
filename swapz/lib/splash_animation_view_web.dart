@@ -15,7 +15,7 @@ class SplashAnimationView extends StatefulWidget {
 }
 
 class _SplashAnimationViewState extends State<SplashAnimationView> {
-  static const _viewType = 'spz-splash-animation';
+  static const _viewType = 'splash-animation';
   static bool _registered = false;
   static String? _animationMarkup;
   late final StreamSubscription<html.MessageEvent> _messageSubscription;
@@ -26,7 +26,7 @@ class _SplashAnimationViewState extends State<SplashAnimationView> {
     super.initState();
     _loadAnimation = rootBundle.loadString('web/spz_splash_animation.html.txt');
     _messageSubscription = html.window.onMessage.listen((event) {
-      if (event.data == 'spz-skip') widget.onSkip?.call();
+      if (event.data == 'splash-skip') widget.onSkip?.call();
     });
   }
 
@@ -42,6 +42,7 @@ class _SplashAnimationViewState extends State<SplashAnimationView> {
       ui.platformViewRegistry.registerViewFactory(_viewType, (viewId) {
         return html.IFrameElement()
           ..srcdoc = _animationMarkup!
+          ..src = Uri.base.resolve('splash_animation.html').toString()
           ..style.border = '0'
           ..style.width = '100%'
           ..style.height = '100%';
