@@ -14,7 +14,10 @@ const Color _dark = Color(0xFF16121F);
 const Color _grey = Color(0xFF6B6B7B);
 
 class SellPage extends StatefulWidget {
-  const SellPage({super.key});
+  const SellPage({super.key, this.onBack, this.showBottomNavigation = false});
+
+  final VoidCallback? onBack;
+  final bool showBottomNavigation;
 
   @override
   State<SellPage> createState() => _SellPageState();
@@ -27,8 +30,9 @@ class _SellPageState extends State<SellPage> {
   final _titleController = TextEditingController();
   final _descController = TextEditingController();
   final _priceController = TextEditingController();
-  final _locationController =
-      TextEditingController(text: 'Chennai, Tamil Nadu');
+  final _locationController = TextEditingController(
+    text: 'Chennai, Tamil Nadu',
+  );
 
   final ImagePicker _picker = ImagePicker();
   final List<Uint8List> _photos = [];
@@ -91,16 +95,31 @@ class _SellPageState extends State<SellPage> {
     if (time == null) return;
 
     setState(() {
-      _validUntil =
-          DateTime(date.year, date.month, date.day, time.hour, time.minute);
+      _validUntil = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
     });
   }
 
   String _validUntilText() {
     final d = _validUntil!;
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final hour12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
     final minute = d.minute.toString().padLeft(2, '0');
@@ -131,10 +150,14 @@ class _SellPageState extends State<SellPage> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      hasValue ? _validUntilText() : 'Set validity date and time',
+                      hasValue
+                          ? _validUntilText()
+                          : 'Set validity date and time',
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: hasValue ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: hasValue
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                         color: hasValue ? _purple : _grey,
                       ),
                     ),
@@ -208,8 +231,9 @@ class _SellPageState extends State<SellPage> {
       await showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
           title: const Text('Ad posted!'),
           content: const Text('Your item is now live on Swapz.'),
           actions: [
@@ -223,9 +247,11 @@ class _SellPageState extends State<SellPage> {
       if (mounted) Navigator.pop(context);
     } on FirebaseException catch (e) {
       if (mounted) {
-        _showMessage(e.code == 'permission-denied'
-            ? 'Not allowed. Please check the Firestore rules.'
-            : 'Could not post the ad (${e.code}).');
+        _showMessage(
+          e.code == 'permission-denied'
+              ? 'Not allowed. Please check the Firestore rules.'
+              : 'Could not post the ad (${e.code}).',
+        );
       }
     } catch (e) {
       if (mounted) _showMessage('Something went wrong. Please try again.');
@@ -234,12 +260,16 @@ class _SellPageState extends State<SellPage> {
     }
   }
 
-  InputDecoration _decoration(String label,
-      {IconData? icon, String? prefixText, String? hint}) {
+  InputDecoration _decoration(
+    String label, {
+    IconData? icon,
+    String? prefixText,
+    String? hint,
+  }) {
     OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
-          borderSide: BorderSide(color: c, width: w),
-        );
+      borderRadius: BorderRadius.circular(22),
+      borderSide: BorderSide(color: c, width: w),
+    );
     return InputDecoration(
       labelText: label,
       hintText: hint,
@@ -387,7 +417,8 @@ class _SellPageState extends State<SellPage> {
                     child: Row(
                       children: [
                         IconButton(
-                          onPressed: () => Navigator.pop(context),
+                          onPressed:
+                              widget.onBack ?? () => Navigator.pop(context),
                           icon: const Icon(Icons.arrow_back, color: _dark),
                         ),
                         const SizedBox(width: 4),
@@ -404,7 +435,12 @@ class _SellPageState extends State<SellPage> {
                   ),
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        8,
+                        20,
+                        widget.showBottomNavigation ? 128 : 30,
+                      ),
                       child: Form(
                         key: _formKey,
                         child: Column(
@@ -423,8 +459,10 @@ class _SellPageState extends State<SellPage> {
                             TextFormField(
                               controller: _titleController,
                               textCapitalization: TextCapitalization.sentences,
-                              decoration: _decoration('Title',
-                                  hint: 'e.g. iPhone 13, 128 GB'),
+                              decoration: _decoration(
+                                'Title',
+                                hint: 'e.g. iPhone 13, 128 GB',
+                              ),
                               validator: (v) {
                                 if (v == null || v.trim().length < 4) {
                                   return 'Enter a title (at least 4 letters)';
@@ -438,8 +476,10 @@ class _SellPageState extends State<SellPage> {
                               maxLines: 4,
                               maxLength: 500,
                               textCapitalization: TextCapitalization.sentences,
-                              decoration: _decoration('Description',
-                                  hint: 'Age, condition, reason for selling...'),
+                              decoration: _decoration(
+                                'Description',
+                                hint: 'Age, condition, reason for selling...',
+                              ),
                               validator: (v) {
                                 if (v == null || v.trim().length < 10) {
                                   return 'Describe your item (at least 10 letters)';
@@ -451,7 +491,10 @@ class _SellPageState extends State<SellPage> {
                             TextFormField(
                               controller: _priceController,
                               keyboardType: TextInputType.number,
-                              decoration: _decoration('Price', prefixText: '₹ '),
+                              decoration: _decoration(
+                                'Price',
+                                prefixText: '₹ ',
+                              ),
                               validator: (v) {
                                 final value = double.tryParse((v ?? '').trim());
                                 if (value == null || value <= 0) {
@@ -466,13 +509,17 @@ class _SellPageState extends State<SellPage> {
                             DropdownButtonFormField<CategoryItem>(
                               value: _category,
                               isExpanded: true,
-                              decoration: _decoration('Select category',
-                                  icon: Icons.category_outlined),
+                              decoration: _decoration(
+                                'Select category',
+                                icon: Icons.category_outlined,
+                              ),
                               items: kCategories
-                                  .map((c) => DropdownMenuItem(
-                                        value: c,
-                                        child: Text(c.name),
-                                      ))
+                                  .map(
+                                    (c) => DropdownMenuItem(
+                                      value: c,
+                                      child: Text(c.name),
+                                    ),
+                                  )
                                   .toList(),
                               onChanged: (c) => setState(() {
                                 _category = c;
@@ -487,13 +534,17 @@ class _SellPageState extends State<SellPage> {
                                 key: ValueKey(_category?.name),
                                 value: _subcategory,
                                 isExpanded: true,
-                                decoration: _decoration('Select sub-category',
-                                    icon: Icons.list_alt),
+                                decoration: _decoration(
+                                  'Select sub-category',
+                                  icon: Icons.list_alt,
+                                ),
                                 items: subs
-                                    .map((s) => DropdownMenuItem(
-                                          value: s,
-                                          child: Text(s),
-                                        ))
+                                    .map(
+                                      (s) => DropdownMenuItem(
+                                        value: s,
+                                        child: Text(s),
+                                      ),
+                                    )
                                     .toList(),
                                 onChanged: (s) =>
                                     setState(() => _subcategory = s),
@@ -534,7 +585,11 @@ class _SellPageState extends State<SellPage> {
                             _sectionTitle('Valid until (optional)'),
                             const Text(
                               'For tickets, food, offers or anything that expires. Items with a validity also show in the Instant tab. Required for Tickets.',
-                              style: TextStyle(fontSize: 13, color: _grey, height: 1.35),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: _grey,
+                                height: 1.35,
+                              ),
                             ),
                             const SizedBox(height: 10),
                             _validityPicker(),
@@ -543,8 +598,10 @@ class _SellPageState extends State<SellPage> {
                             _sectionTitle('Location'),
                             TextFormField(
                               controller: _locationController,
-                              decoration: _decoration('Location',
-                                  icon: Icons.location_on_outlined),
+                              decoration: _decoration(
+                                'Location',
+                                icon: Icons.location_on_outlined,
+                              ),
                               validator: (v) {
                                 if (v == null || v.trim().isEmpty) {
                                   return 'Enter your location';
@@ -580,8 +637,10 @@ class _SellPageState extends State<SellPage> {
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,
                                         children: [
-                                          Icon(Icons.check_circle_outline,
-                                              color: Colors.white),
+                                          Icon(
+                                            Icons.check_circle_outline,
+                                            color: Colors.white,
+                                          ),
                                           SizedBox(width: 10),
                                           Text(
                                             'Post Ad',

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:html' as html;
 import 'dart:ui_web' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 class SplashAnimationView extends StatefulWidget {
@@ -16,11 +17,14 @@ class SplashAnimationView extends StatefulWidget {
 class _SplashAnimationViewState extends State<SplashAnimationView> {
   static const _viewType = 'spz-splash-animation';
   static bool _registered = false;
+  static String? _animationMarkup;
   late final StreamSubscription<html.MessageEvent> _messageSubscription;
+  late final Future<String> _loadAnimation;
 
   @override
   void initState() {
     super.initState();
+    _loadAnimation = rootBundle.loadString('web/spz_splash_animation.html.txt');
     _messageSubscription = html.window.onMessage.listen((event) {
       if (event.data == 'spz-skip') widget.onSkip?.call();
     });
@@ -37,7 +41,7 @@ class _SplashAnimationViewState extends State<SplashAnimationView> {
     if (!_registered) {
       ui.platformViewRegistry.registerViewFactory(_viewType, (viewId) {
         return html.IFrameElement()
-          ..src = Uri.base.resolve('spz_splash_animation.html').toString()
+          ..srcdoc = _animationMarkup!
           ..style.border = '0'
           ..style.width = '100%'
           ..style.height = '100%';
@@ -45,6 +49,26 @@ class _SplashAnimationViewState extends State<SplashAnimationView> {
       _registered = true;
     }
 
-    return const HtmlElementView(viewType: _viewType);
+    return FutureBuilder<String>(
+      future: _loadAnimation,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const ColoredBox(
+            color: Color(0xFF2E1280),
+            child: Center(
+              child: Text(
+                'Unable to load the splash animation.',
+                style: TextStyle(color: Color(0xFFFFFFFF)),
+              ),
+            ),
+          );
+        }
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const ColoredBox(color: Color(0xFF2E1280));
+        }
+        _animationMarkup = snapshot.data!;
+        return const HtmlElementView(viewType: _viewType);
+      },
+    );
   }
 }

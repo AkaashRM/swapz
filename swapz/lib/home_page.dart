@@ -13,6 +13,7 @@ import 'category_chip.dart';
 import 'instant_page.dart';
 import 'listing_card.dart';
 import 'listing_detail_page.dart';
+import 'messages_page.dart';
 import 'orders_page.dart';
 import 'sell_page.dart';
 import 'wishlist_page.dart';
@@ -93,14 +94,37 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final PageController _pageController = PageController(viewportFraction: 0.82);
+  final PageController _tabController = PageController();
   int _bannerIndex = 0;
   int _tab = 0;
+  int _previousTab = 0;
   String? _selectedCategoryId;
 
   @override
   void dispose() {
     _pageController.dispose();
+    _tabController.dispose();
     super.dispose();
+  }
+
+  void _selectTab(int index) {
+    if (index == _tab) return;
+    _updateTab(index);
+    _tabController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  void _updateTab(int index) {
+    if (index == _tab) return;
+    if (index == 4) _previousTab = _tab;
+    setState(() => _tab = index);
+  }
+
+  void _returnFromSell() {
+    _selectTab(_previousTab);
   }
 
   // ---------------- Profile sheet (name, email, log out) ----------------
@@ -180,21 +204,35 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _openMessages() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MessagesPage(
+          onSignIn: () {
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const LoginPage()));
+          },
+        ),
+      ),
+    );
+  }
+
   // ---------------- Header ----------------
   Widget _header() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         children: [
           GestureDetector(
             onTap: _showProfile,
             child: const CircleAvatar(
-              radius: 30,
+              radius: 26,
               backgroundColor: Color(0xFFEDE7F9),
-              child: Icon(Icons.person, size: 34, color: kPurple),
+              child: Icon(Icons.person, size: 30, color: kPurple),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -202,7 +240,7 @@ class _HomePageState extends State<HomePage> {
                 Text(
                   'Swapz',
                   style: TextStyle(
-                    fontSize: 30,
+                    fontSize: 28,
                     fontWeight: FontWeight.w800,
                     color: kDark,
                   ),
@@ -210,16 +248,16 @@ class _HomePageState extends State<HomePage> {
                 SizedBox(height: 2),
                 Row(
                   children: [
-                    Icon(Icons.location_on, size: 18, color: kDark),
+                    Icon(Icons.location_on, size: 16, color: kDark),
                     SizedBox(width: 4),
                     Text(
                       'Chennai, Tamil Nadu',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    Icon(Icons.keyboard_arrow_down, size: 20),
+                    Icon(Icons.keyboard_arrow_down, size: 18),
                   ],
                 ),
               ],
@@ -228,13 +266,13 @@ class _HomePageState extends State<HomePage> {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              const Icon(Icons.notifications_none, size: 36, color: kDark),
+              const Icon(Icons.notifications_none, size: 32, color: kDark),
               Positioned(
-                right: -4,
-                top: -6,
+                right: -3,
+                top: -4,
                 child: Container(
-                  width: 22,
-                  height: 22,
+                  width: 20,
+                  height: 20,
                   decoration: const BoxDecoration(
                     color: Color(0xFFE53935),
                     shape: BoxShape.circle,
@@ -244,7 +282,7 @@ class _HomePageState extends State<HomePage> {
                       '2',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -252,6 +290,26 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(width: 4),
+          IconButton(
+            key: const ValueKey('messages-button'),
+            tooltip: 'Messages',
+            onPressed: _openMessages,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+            icon: ColorFiltered(
+              colorFilter: const ColorFilter.mode(
+                Colors.black,
+                BlendMode.srcIn,
+              ),
+              child: Image.asset(
+                'assets/messages_plane_bold.png',
+                width: 32,
+                height: 32,
+                fit: BoxFit.contain,
+              ),
+            ),
           ),
         ],
       ),
@@ -419,6 +477,7 @@ class _HomePageState extends State<HomePage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: Color(0xFFD8D5E2)),
         ),
         child: Row(
           children: [
@@ -743,40 +802,40 @@ class _HomePageState extends State<HomePage> {
     final selected = _tab == index;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => setState(() => _tab = index),
-      child: SizedBox(
-        width: 74,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 30, color: selected ? kDark : kNavPurple),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                color: selected ? kDark : kNavPurple,
-              ),
+      onTap: () => _selectTab(index),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 32,
+            height: 32,
+            child: Icon(
+              icon,
+              size: 24,
+              color: selected ? Colors.white : kNavPurple,
             ),
-            const SizedBox(height: 3),
-            Container(
-              width: 44,
-              height: 3,
-              color: selected ? kDark : Colors.transparent,
+          ),
+          const SizedBox(height: 1),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              color: selected ? kDark : kNavPurple,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _bottomBar() {
     return Container(
-      height: 76,
+      height: 64,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: Color(0xFFE0DEE8)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x26000000),
@@ -785,36 +844,83 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _navItem(0, Icons.home_filled, 'Home'),
-          _navItem(1, Icons.bolt, 'Instant'),
-          const SizedBox(width: 70),
-          _navItem(2, Icons.favorite_border, 'Wishlist'),
-          _navItem(3, Icons.inventory_2_outlined, 'Orders'),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = (constraints.maxWidth - 56) / 4;
+          final centers = [
+            itemWidth * 0.5,
+            itemWidth * 1.5,
+            56 + itemWidth * 2.5,
+            56 + itemWidth * 3.5,
+          ];
+          final underlineCenter = _tab == 4
+              ? constraints.maxWidth / 2
+              : centers[_tab];
+          return Stack(
+            children: [
+              if (_tab < 4)
+                AnimatedPositioned(
+                  left: centers[_tab] - 16,
+                  top: 6,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeInOutCubic,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: kOrange,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              Row(
+                children: [
+                  Expanded(child: _navItem(0, Icons.home_filled, 'Home')),
+                  Expanded(child: _navItem(1, Icons.bolt, 'Instant')),
+                  const SizedBox(width: 56),
+                  Expanded(
+                    child: _navItem(2, Icons.favorite_border, 'Wishlist'),
+                  ),
+                  Expanded(
+                    child: _navItem(3, Icons.inventory_2_outlined, 'Orders'),
+                  ),
+                ],
+              ),
+              AnimatedPositioned(
+                left: underlineCenter - 18,
+                bottom: 3,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOutCubic,
+                child: const IgnorePointer(
+                  child: SizedBox(
+                    width: 36,
+                    height: 2,
+                    child: ColoredBox(color: kOrange),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
   Widget _sellButton() {
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const SellPage()),
-        );
-      },
-      child: Container(
-        width: 76,
-        height: 76,
-        decoration: const BoxDecoration(
-          color: kDark,
+      onTap: () => _selectTab(4),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          color: _tab == 4 ? kOrange : kDark,
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: Color(0x668E4FD8),
+              color: _tab == 4
+                  ? const Color(0x66FF8A00)
+                  : const Color(0x668E4FD8),
               blurRadius: 22,
               spreadRadius: 4,
             ),
@@ -823,12 +929,12 @@ class _HomePageState extends State<HomePage> {
         child: const Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add, color: Colors.white, size: 34),
+            Icon(Icons.add, color: Colors.white, size: 28),
             Text(
               'SELL',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 14,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -852,41 +958,51 @@ class _HomePageState extends State<HomePage> {
     final media = MediaQuery.of(context).size;
     final double width = media.width > 430 ? 430 : media.width;
 
-    Widget body;
-    if (_tab == 0) {
-      body = _homeBody();
-    } else if (_tab == 1) {
-      body = const InstantPage();
-    } else if (_tab == 2) {
-      body = const WishlistPage();
-    } else {
-      body = const OrdersPage();
-    }
-
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Center(
-        child: SizedBox(
-          width: width,
-          height: media.height,
-          child: Container(
-            color: Colors.white,
-            child: Stack(
-              children: [
-                Positioned.fill(child: SafeArea(bottom: false, child: body)),
-                Positioned(
-                  left: 10,
-                  right: 10,
-                  bottom: 12,
-                  child: _bottomBar(),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 52,
-                  child: Center(child: _sellButton()),
-                ),
-              ],
+    return PopScope<Object?>(
+      canPop: _tab != 4,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _tab == 4) _returnFromSell();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(
+          child: SizedBox(
+            width: width,
+            height: media.height,
+            child: Container(
+              color: Colors.white,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: PageView(
+                      controller: _tabController,
+                      onPageChanged: _updateTab,
+                      children: [
+                        SafeArea(bottom: false, child: _homeBody()),
+                        const SafeArea(bottom: false, child: InstantPage()),
+                        const SafeArea(bottom: false, child: WishlistPage()),
+                        const SafeArea(bottom: false, child: OrdersPage()),
+                        SellPage(
+                          onBack: _returnFromSell,
+                          showBottomNavigation: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 10,
+                    right: 10,
+                    bottom: 12,
+                    child: _bottomBar(),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 44,
+                    child: Center(child: _sellButton()),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -1,0 +1,96 @@
+// Merge this match block into the existing Firestore rules file.
+// Do not deploy this as the only ruleset: the app has other protected collections.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /chats/{chatId} {
+      function isMember() {
+        return request.auth != null
+          && request.auth.uid in resource.data.participants;
+      }
+
+      function listingBelongsToSeller(data) {
+        let listingPath = /databases/$(database)/documents/listings/$(data.listingId);
+        return data.listingId is string
+          && exists(listingPath)
+          && get(listingPath).data.sellerId == data.sellerId;
+      }
+
+      function validNewChat() {
+        let data = request.resource.data;
+        return request.auth != null
+          && data.keys().hasOnly([
+            'participants',
+            'buyerId',
+            'sellerId',
+            'listingId',
+            'listingTitle',
+            'buyerName',
+            'sellerName',
+            'lastMessage',
+            'lastMessageAt',
+            'createdAt'
+          ])
+          && data.keys().hasAll([
+            'participants',
+            'buyerId',
+            'sellerId',
+            'listingId',
+            'listingTitle',
+            'buyerName',
+            'sellerName',
+            'lastMessage',
+            'lastMessageAt',
+            'createdAt'
+          ])
+          && data.buyerId == request.auth.uid
+          && data.sellerId is string
+          && data.sellerId != data.buyerId
+          && data.participants is list
+          && data.participants.size() == 2
+          && data.participants.hasAll([data.buyerId, data.sellerId])
+          && data.listingTitle is string
+          && data.listingTitle.size() <= 200
+          && data.buyerName is string
+          && data.buyerName.size() <= 80
+          && data.sellerName is string
+          && data.sellerName.size() <= 80
+          && data.lastMessage == ''
+          && data.lastMessageAt == request.time
+          && data.createdAt == request.time
+          && listingBelongsToSeller(data);
+      }
+
+      allow create: if validNewChat();
+      allow get, list: if isMember();
+      allow update: if isMember()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['lastMessage', 'lastMessageAt'])
+        && request.resource.data.lastMessage is string
+        && request.resource.data.lastMessage.size() > 0
+        && request.resource.data.lastMessage.size() <= 4000
+        && request.resource.data.lastMessageAt == request.time;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function isChatMember() {
+          let chatPath = /databases/$(database)/documents/chats/$(chatId);
+          return request.auth != null
+            && exists(chatPath)
+            && request.auth.uid in get(chatPath).data.participants;
+        }
+
+        allow get, list: if isChatMember();
+        allow create: if isChatMember()
+          && request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt'])
+          && request.resource.data.keys().hasAll(['senderId', 'text', 'createdAt'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 4000
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

@@ -56,7 +56,7 @@ class LoginPage extends StatelessWidget {
                         const SizedBox(height: 28),
                         Image.asset(
                           'assets/logo.png',
-                          width: width * 0.72,
+                          width: width * 0.62,
                         ),
                         const SizedBox(height: 18),
                         RichText(

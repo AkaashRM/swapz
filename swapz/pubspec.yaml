@@ -96,8 +96,10 @@ flutter:
   # see https://flutter.dev/to/font-from-package
   assets:
 
-    - web/spz_splash_animation.html
+    - web/spz_splash_animation.html.txt
     - assets/logo.png
     - assets/google.png
     - assets/facebook.png
+    - assets/messages_plane_bold.png
+    - assets/messages_prompt_plane.png
     - assets/ 

@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'chat_service.dart';
+import 'messages_page.dart';
 import 'order_service.dart';
 import 'seller_location_map.dart';
 import 'wishlist_service.dart';
@@ -118,6 +120,145 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(error ?? 'Request sent! Track it in the Orders tab.'),
+      ),
+    );
+  }
+
+  Future<void> _openSellerChat({
+    required String sellerId,
+    required String sellerName,
+    required String listingTitle,
+  }) async {
+    final buyer = FirebaseAuth.instance.currentUser;
+    if (buyer == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please sign in to message the seller.')),
+      );
+      return;
+    }
+    if (sellerId.isEmpty || sellerId == buyer.uid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You cannot message this seller.')),
+      );
+      return;
+    }
+
+    try {
+      final conversation = await ChatService.openForListing(
+        buyer: buyer,
+        sellerId: sellerId,
+        sellerName: sellerName,
+        listingId: widget.docId,
+        listingTitle: listingTitle,
+      );
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatPage(conversation: conversation),
+        ),
+      );
+    } on FirebaseException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not open chat (${error.code}). Check your connection and Firestore chat rules.',
+          ),
+        ),
+      );
+    } on StateError {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open this conversation.')),
+      );
+    }
+  }
+
+  Widget _messageSellerButton({
+    required String sellerId,
+    required String sellerName,
+    required String listingTitle,
+  }) {
+    return SizedBox(
+      height: 56,
+      child: OutlinedButton.icon(
+        onPressed: () => _openSellerChat(
+          sellerId: sellerId,
+          sellerName: sellerName,
+          listingTitle: listingTitle,
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _purple,
+          side: const BorderSide(color: _purple),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(30),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+        ),
+        icon: const Icon(Icons.send_outlined, size: 18),
+        label: const Text(
+          'Message',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+
+  Widget _primaryActionButton({required bool isOwner, required bool isSold}) {
+    return GestureDetector(
+      onTap: isSold && !isOwner
+          ? null
+          : () {
+              if (isOwner) {
+                _deleteListing();
+              } else {
+                _requestToBuy();
+              }
+            },
+      child: Container(
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: isOwner
+              ? const LinearGradient(
+                  colors: [Color(0xFFE53935), Color(0xFFB71C1C)],
+                )
+              : (isSold
+                    ? const LinearGradient(
+                        colors: [Color(0xFF9E9E9E), Color(0xFF757575)],
+                      )
+                    : const LinearGradient(colors: [_purple, _darkPurple])),
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              isOwner
+                  ? Icons.delete_outline
+                  : (isSold ? Icons.block : Icons.shopping_bag_outlined),
+              color: Colors.white,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                isOwner
+                    ? 'Delete listing'
+                    : (isSold
+                          ? 'Sold'
+                          : (_sending ? 'Sending...' : 'Request to buy')),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -502,63 +643,26 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
                   left: 20,
                   right: 20,
                   bottom: 20,
-                  child: GestureDetector(
-                    onTap: () {
-                      if (isOwner) {
-                        _deleteListing();
-                      } else if (!isSold) {
-                        _requestToBuy();
-                      }
-                    },
-                    child: Container(
-                      height: 56,
-                      decoration: BoxDecoration(
-                        gradient: isOwner
-                            ? const LinearGradient(
-                                colors: [Color(0xFFE53935), Color(0xFFB71C1C)],
-                              )
-                            : (isSold
-                                  ? const LinearGradient(
-                                      colors: [
-                                        Color(0xFF9E9E9E),
-                                        Color(0xFF757575),
-                                      ],
-                                    )
-                                  : const LinearGradient(
-                                      colors: [_purple, _darkPurple],
-                                    )),
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            isOwner
-                                ? Icons.delete_outline
-                                : (isSold
-                                      ? Icons.block
-                                      : Icons.shopping_bag_outlined),
-                            color: Colors.white,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            isOwner
-                                ? 'Delete listing'
-                                : (isSold
-                                      ? 'Sold'
-                                      : (_sending
-                                            ? 'Sending...'
-                                            : 'Request to buy')),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 19,
-                              fontWeight: FontWeight.w600,
+                  child: isOwner
+                      ? _primaryActionButton(isOwner: true, isSold: isSold)
+                      : Row(
+                          children: [
+                            Expanded(
+                              child: _messageSellerButton(
+                                sellerId: sellerId,
+                                sellerName: sellerName,
+                                listingTitle: title,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _primaryActionButton(
+                                isOwner: false,
+                                isSold: isSold,
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
               ],
             ),
