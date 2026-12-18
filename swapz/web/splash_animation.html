@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>SPZ Splash</title>
+<title>Splash</title>
 <style>
 html, body { width:100%; height:100%; margin:0; overflow:hidden; }
 body { display:flex; align-items:center; justify-content:center; background:#2E1280; cursor:pointer; }
@@ -37,8 +37,6 @@ body{margin:0}
 .i3{animation-delay:4s}
 .i4{animation-delay:5.5s}
 .twinkle{animation:twinkle 1.6s ease-in-out infinite}
-.word{animation:pop 0.8s cubic-bezier(0.34,1.56,0.64,1) 0.9s both}
-.bar{animation:grow 0.6s ease-out 1.5s both}
 @media (prefers-reduced-motion: reduce){*{animation:none !important}.i1{opacity:1}}
 
 </style>
@@ -104,8 +102,6 @@ body{margin:0}
 <circle cx="350" cy="150" r="3" fill="#22D07A"></circle>
 </g>
 </svg>
-<h1 class="word" style="margin: 0; margin-top: 8px; font-family: 'Avenir Next', 'Segoe UI', Arial, sans-serif; font-weight: 900; font-size: 112px; line-height: 1; letter-spacing: -3px; color: #FFFFFF;">SPZ</h1>
-<div class="bar" style="margin-top: 20px; width: 64px; height: 9px; border-radius: 5px; background: linear-gradient(90deg, #FF7A1A, #22D07A);"></div>
 <script>
 function fitSplash() {
   const scale = Math.min(window.innerWidth / 390, window.innerHeight / 844);
@@ -118,7 +114,7 @@ document.addEventListener('click', () => {
     window.SplashSkip.postMessage('skip');
   }
   if (window.parent !== window) {
-    window.parent.postMessage('spz-skip', '*');
+    window.parent.postMessage('splash-skip', '*');
   }
 });
 </script>
